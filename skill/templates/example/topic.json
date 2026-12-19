@@ -1,0 +1,10 @@
+{
+  "slug": "example",
+  "title": "How git stores a commit",
+  "summary": "Reference example for groundwork: content-addressed objects, traced with real git runs.",
+  "created": "2026-12-18",
+  "stage": "example",
+  "pages": [
+    { "id": "objects", "title": "Every object is named by its content", "short": "Objects", "desc": "How a blob's id is computed, where it lands on disk, and what a commit object actually contains." }
+  ]
+}

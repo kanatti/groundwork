@@ -1,0 +1,14 @@
+{
+  "type": "graph", "title": "Computing and storing a blob id", "dir": "RIGHT",
+  "nodes": [
+    { "id": "file", "label": "a.txt", "sub": "6 bytes", "on": "1-" },
+    { "id": "hdr", "label": "header + bytes", "sub": "blob 6\\0hello\\n", "on": "2-", "cur": "2" },
+    { "id": "sha", "label": "SHA-1", "sub": "40 hex digits", "on": "3-", "cur": "3" },
+    { "id": "path", "label": ".git/objects/ce/0136…", "sub": "zlib-compressed", "shape": "store", "on": "4-", "cur": "4" }
+  ],
+  "edges": [
+    { "from": "file", "to": "hdr", "label": "prepend", "on": "2-" },
+    { "from": "hdr", "to": "sha", "label": "hash", "on": "3-" },
+    { "from": "sha", "to": "path", "label": "split 2/38", "on": "4-" }
+  ]
+}

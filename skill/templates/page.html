@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{doctitle}}</title>
+<meta name="description" content="{{description}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap">
+<script>document.documentElement.dataset.theme = localStorage.getItem('gw-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="stylesheet" href="assets/gw.css">
+{{head}}
+</head>
+<body>
+<nav class="nav" aria-label="Pages">
+  <div class="nav-in">
+    <a class="brand" href="index.html">{{topic}}</a>
+    <div class="nav-links">{{navlinks}}</div>
+    <button class="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 1.5v10a5 5 0 0 1 0-10Z" fill="currentColor"/></svg></button>
+  </div>
+</nav>
+<header class="phead">
+  {{eyebrow}}
+  <h1>{{title}}</h1>
+  {{lede}}
+</header>
+<main id="main">
+{{content}}
+</main>
+{{sources}}
+<footer class="pfoot">{{prevnext}}</footer>
+{{data}}
+<script src="assets/gw.js"></script>
+{{tail}}
+</body>
+</html>

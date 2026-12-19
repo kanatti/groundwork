@@ -1,0 +1,2 @@
+{ "type": "fields", "title": "Bytes hashed for a 6-byte blob", "unit": "byte", "perRow": 13, "width": 624,
+  "fields": [ { "label": "blob", "size": 4, "kind": "accent" }, { "label": "' '", "size": 1, "kind": "ctx" }, { "label": "6", "size": 1, "kind": "accent" }, { "label": "\\0", "size": 1, "kind": "ctx" }, { "label": "hello\\n", "size": 6 } ] }

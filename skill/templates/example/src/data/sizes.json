@@ -1,0 +1,43 @@
+{
+  "title": "Bytes per object in the demo repo (run T1-R4)",
+  "unit": "bytes",
+  "digits": 0,
+  "series": [
+    {
+      "key": "raw",
+      "label": "uncompressed"
+    },
+    {
+      "key": "zlib",
+      "label": "stored (zlib)"
+    }
+  ],
+  "rows": [
+    {
+      "label": "blob a.txt",
+      "v": {
+        "raw": 13,
+        "zlib": 21
+      }
+    },
+    {
+      "label": "tree",
+      "v": {
+        "raw": 41,
+        "zlib": 50
+      }
+    },
+    {
+      "label": "commit",
+      "v": {
+        "raw": 151,
+        "zlib": 114
+      },
+      "hl": true
+    }
+  ],
+  "stats": {
+    "objects": 3,
+    "hexdigits": 40
+  }
+}

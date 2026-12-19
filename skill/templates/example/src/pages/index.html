@@ -1,0 +1,39 @@
+<!--gw {"eyebrow":"Overview","lede":"Git is a key-value store whose keys are hashes of the values. Branches, commits and directories are all small objects that point at each other by hash."} -->
+
+<section class="band" aria-label="TL;DR">
+  <div class="lab">TL;DR</div>
+  <div class="body">
+    <ul>
+      <li>Every piece of content gets an id: the SHA-1 of a short type header plus the bytes.[[T1.02]]</li>
+      <li>There are four object kinds: blob, tree, commit and tag.[[T1.01]] A commit names one tree, and a tree names blobs and subtrees.</li>
+      <li>A branch is a file that holds one commit id. Moving the branch means rewriting that file.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="stats" aria-label="Key numbers">
+  <div class="stat"><div class="v"><span data-v="sizes:stats.objects" data-digits="0"></span></div><div class="l">loose objects after committing one file[[T1.05]]</div></div>
+  <div class="stat"><div class="v">4</div><div class="l">object types[[T1.01]]</div></div>
+  <div class="stat"><div class="v">2<span class="u">/38</span></div><div class="l">hex digits for the directory / file name of a loose object[[T1.03]]</div></div>
+</div>
+
+<section class="sec" id="map">
+  <div class="rail"><span class="k">The map</span></div>
+  <h2>One commit, three objects, one pointer</h2>
+  <p>Everything on the next page is a detail of this picture. Arrows are ids stored inside the object on the left.[[T1.01, T1.05]]</p>
+  <figure class="fig wide" data-diagram="map">
+    <figcaption><b>Reading it:</b> the ref is the only mutable thing. Every object to its right is immutable, because changing a byte changes its id.</figcaption>
+  </figure>
+</section>
+
+<section class="sec" id="pages">
+  <div class="rail"><span class="k">Pages</span></div>
+  <h2>Read in order</h2>
+  <!--gw:toc-->
+</section>
+
+<section class="sec" id="scope">
+  <div class="rail"><span class="k">Scope</span></div>
+  <h2>Assumed and left out</h2>
+  <p>Assumes you use git daily and know what a hash function is. Leaves out packfiles and delta compression, which change how objects are stored but not how they are named.</p>
+</section>

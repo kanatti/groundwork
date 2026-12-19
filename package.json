@@ -1,0 +1,14 @@
+{
+  "name": "groundwork",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Claude Code skill: research a topic, ground every claim, and build a no-fluff multi-page HTML explainer site.",
+  "scripts": {
+    "test": "node skill/scripts/selftest.mjs"
+  },
+  "dependencies": {
+    "elkjs": "^0.9.3",
+    "playwright-core": "^1.49.0"
+  }
+}

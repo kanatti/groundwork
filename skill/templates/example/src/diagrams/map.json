@@ -1,0 +1,16 @@
+{
+  "type": "graph", "title": "Objects reachable from one commit", "dir": "RIGHT",
+  "nodes": [
+    { "id": "ref", "label": "refs/heads/main", "sub": "a file holding an id", "kind": "ctx", "shape": "pill" },
+    { "id": "commit", "label": "commit", "sub": "tree + parents + meta" },
+    { "id": "tree", "label": "tree", "sub": "name -> id" },
+    { "id": "blob", "label": "blob", "sub": "file bytes" },
+    { "id": "store", "label": ".git/objects", "sub": "zlib, by id", "shape": "store", "kind": "ctx" }
+  ],
+  "edges": [
+    { "from": "ref", "to": "commit", "label": "points to" },
+    { "from": "commit", "to": "tree", "label": "tree" },
+    { "from": "tree", "to": "blob", "label": "a.txt" },
+    { "from": "blob", "to": "store", "dash": true, "kind": "ctx", "label": "stored in" }
+  ]
+}

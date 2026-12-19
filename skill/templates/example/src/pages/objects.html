@@ -1,0 +1,77 @@
+<!--gw {"lede":"An object's id is a hash of its type, its size and its bytes. That one rule explains deduplication, immutability and the layout of <code>.git/objects</code>."} -->
+
+<section class="sec" id="blob-id">
+  <div class="rail"><span class="q">Q1</span><span class="qt">How does git turn a file into an object id?</span></div>
+  <h2>The id is SHA-1 over a header plus the bytes</h2>
+  <p class="ans">Git prepends <code>blob &lt;size&gt;\0</code> to the file content and hashes the result. You can reproduce the id with <code>shasum</code>.[[T1.02]]</p>
+  <figure class="fig wide" data-diagram="header">
+    <p class="fig-title">The exact bytes hashed for a file containing <code>hello\n</code></p>
+    <!--svg-->
+    <figcaption>The header is ASCII: the type, a space, the decimal size, and a NUL byte. Size counts content bytes only.</figcaption>
+  </figure>
+  <p>Running both on the same file gives the same 40-digit id:[[T1.02]]</p>
+  <p class="code-src">captured run T1-R1, in a fresh repo</p>
+  <pre class="term" data-lang="sh"><code>$ git hash-object a.txt
+ce013625030ba8dba906f756967f9e9ca394464a
+$ printf 'blob 6\0hello\n' | shasum -a 1
+ce013625030ba8dba906f756967f9e9ca394464a  -</code></pre>
+  <p>Because the id depends only on content, two files with the same bytes share one blob, whatever their names or paths. Names live in trees, not in blobs.[[T1.01]]</p>
+  <details class="deeper"><summary>SHA-256 repositories <span class="s">the hash is configurable</span></summary><div class="in">
+    <p><span class="hedge">Git can create repositories with SHA-256 ids, but they do not yet talk to SHA-1 remotes.</span>[[T1.06]] The naming rule is the same; only the hash function and id length change.</p>
+  </div></details>
+</section>
+
+<section class="sec" id="on-disk">
+  <div class="rail"><span class="q">Q2</span><span class="qt">Where does the object go, and what does a commit contain?</span></div>
+  <h2>Loose objects are compressed files named by their id</h2>
+  <p class="ans">The first two hex digits become a directory and the other 38 the file name. The file holds the zlib-compressed header and content.[[T1.03]]</p>
+  <figure class="fig wide stepper" aria-label="Step through storing a blob">
+    <p class="fig-title">From file to stored object</p>
+    <div class="stage" data-diagram="hash-flow"></div>
+    <ol class="steps">
+      <li>Start with the file content: 6 bytes.[[T1.02]]</li>
+      <li>Prepend the header <code>blob 6\0</code>. This is the byte string that gets hashed and stored.[[T1.02]]</li>
+      <li>SHA-1 of that string is the object id, 40 hex digits.[[T1.03]]</li>
+      <li>Compress with zlib and write to <code>.git/objects/ce/013625…</code>. The directory split keeps any one directory small.[[T1.03]]</li>
+    </ol>
+  </figure>
+
+  <h3>A commit is a short text object</h3>
+  <p>Committing writes a tree for the staged directory, then a commit that names that tree, and finally moves the branch. One file committed once leaves three objects.[[T1.05]]</p>
+  <figure class="fig wide stepper" data-diagram="commit-seq">
+    <p class="fig-title">Writes performed by <code>git commit</code></p>
+    <!--svg-->
+    <ol class="steps">
+      <li>Read the staged paths and their blob ids from the index.</li>
+      <li>Write a tree object listing <code>a.txt</code> and its blob id.</li>
+      <li>Write the commit object pointing at the tree (and at the parent commit, if any).[[T1.04]]</li>
+      <li>Rewrite the branch ref with the new commit id. Nothing else changes.</li>
+      <li>The blob is not written here: <code>git add</code> already stored it.</li>
+    </ol>
+  </figure>
+
+  <figure class="fig wide stepper codewalk">
+    <div>
+      <p class="code-src">captured run T1-R2: <code>git cat-file -p HEAD</code></p>
+      <pre class="n" data-lang="none"><code>tree 2e81171448eb9f2ee3821e3d447aa6b2fe3ddba1
+author A &lt;a@example.com&gt; &lt;time&gt;
+committer A &lt;a@example.com&gt; &lt;time&gt;
+
+first</code></pre>
+    </div>
+    <div class="notes">
+      <p class="fig-title">Field by field</p>
+      <ol class="steps">
+        <li data-lines="1">The tree id: a snapshot of the whole directory, not a diff.[[T1.04]]</li>
+        <li data-lines="2-3">Author and committer with timestamps. Changing either changes the commit id.</li>
+        <li data-lines="4-5">A blank line, then the message. A root commit has no <code>parent</code> line.</li>
+      </ol>
+    </div>
+  </figure>
+
+  <figure class="fig wide" data-chart="hbar" data-src="sizes">
+    <p class="fig-title">Size on disk vs. uncompressed, per object</p>
+    <p class="fig-sub">bytes, from the repo in run T1-R4</p>
+    <figcaption>zlib adds overhead to tiny objects; only the commit, the largest of the three, shrinks.[[T1.07]]</figcaption>
+  </figure>
+</section>

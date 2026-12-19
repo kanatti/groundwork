@@ -1,0 +1,11 @@
+{
+  "type": "sequence", "title": "What git commit writes, in order", "autostep": true,
+  "actors": [ { "id": "u", "label": "git commit" }, { "id": "idx", "label": "index", "sub": ".git/index" }, { "id": "odb", "label": "object store", "sub": ".git/objects" }, { "id": "ref", "label": "branch ref" } ],
+  "steps": [
+    { "from": "u", "to": "idx", "label": "read staged entries" },
+    { "from": "u", "to": "odb", "label": "write tree object" },
+    { "from": "u", "to": "odb", "label": "write commit (tree, parent)" },
+    { "from": "u", "to": "ref", "label": "move main to new id" },
+    { "kind": "note", "over": ["odb", "ref"], "label": "blobs were already written by git add" }
+  ]
+}
