@@ -26,12 +26,19 @@ const diagramCache = new Map();
 async function diagram(name, hl) {
   const key = name + '|' + (hl || '');
   if (diagramCache.has(key)) return diagramCache.get(key);
-  const f = path.join(src, 'diagrams', name + '.json');
-  if (!fs.existsSync(f)) { problems.push(`missing diagram ${name}.json`); return `<p class="callout wrong">missing diagram ${esc(name)}</p>`; }
+  const f = path.join(src, 'diagrams', name + '.json'), fsvg = path.join(src, 'diagrams', name + '.svg');
   let svg;
-  try { svg = await renderDiagram(JSON.parse(fs.readFileSync(f, 'utf8')), { hl: hl ? hl.split(',').map(s => s.trim()) : [] }); }
-  catch (e) { problems.push(`diagram ${name}: ${e.message}`); svg = `<p class="callout wrong">diagram ${esc(name)} failed: ${esc(e.message)}</p>`; }
-  svg = `<div class="dg-wrap">${svg}</div>`;
+  if (!fs.existsSync(f) && fs.existsSync(fsvg)) {
+    // hand-written SVG (last resort): must use kit classes/variables; render checks still apply
+    let raw = fs.readFileSync(fsvg, 'utf8').replace(/<\?xml[^>]*>/, '').trim();
+    if (!/<svg[^>]*class="[^"]*\bdg\b/.test(raw)) raw = raw.replace(/<svg\b([^>]*?)(\sclass="([^"]*)")?/, (m, a, c, v) => `<svg${a} class="dg${v ? ' ' + v : ''}"`);
+    if (!/role="img"/.test(raw)) problems.push(`diagram ${name}.svg: add role="img" and aria-label`);
+    svg = `<div class="dg-wrap">${raw}</div>`;
+  } else if (!fs.existsSync(f)) { problems.push(`missing diagram ${name}.json`); return `<p class="callout wrong">missing diagram ${esc(name)}</p>`; }
+  else {
+    try { const r = await renderDiagram(JSON.parse(fs.readFileSync(f, 'utf8')), { hl: hl ? hl.split(',').map(s => s.trim()) : [] }); svg = `<div class="dg-wrap">${r.svg}</div>${r.extra}`; }
+    catch (e) { problems.push(`diagram ${name}: ${e.message}`); svg = `<p class="callout wrong">diagram ${esc(name)} failed: ${esc(e.message)}</p>`; }
+  }
   diagramCache.set(key, svg); return svg;
 }
 

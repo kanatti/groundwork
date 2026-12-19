@@ -31,6 +31,9 @@ Rules:
   cited claim. If you need a fact that is not in the ledger, do not write it: list it in your report as a gap.
 - Use real values from captured runs in code blocks, terminal blocks, step captions and state tables. Code excerpts
   come from the pinned sha, with a code-src line.
+- Make mechanisms visible: for a process, prefer a stepper over a graph whose nodes carry state (`cells`, `kv`
+  with per-step `vals`) and tokens that travel the edges, with real values from the runs. Put "what exactly is this
+  box" facts into node `detail` panels instead of the prose. Plain static box diagrams are for structure only.
 - No quizzes, predict-and-reveal, emoji, per-page CSS or scripts.
 
 Check your work: node {{SKILL}}/scripts/build.mjs {{TOPIC_DIR}} && node {{SKILL}}/scripts/check.mjs {{TOPIC_DIR}}

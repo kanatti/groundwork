@@ -102,7 +102,19 @@ for (const p of pages) {
     if (/data-chart/.test(m[1]) && !/data-src=/.test(m[1])) err(at, 'data-chart without data-src');
   }
   // diagrams exist
-  for (const m of html.matchAll(/data-diagram="([^"]+)"/g)) if (!fs.existsSync(path.join(dir, 'src', 'diagrams', m[1] + '.json'))) err(where, `diagram spec missing: ${m[1]}.json`);
+  for (const m of html.matchAll(/data-diagram="([^"]+)"/g)) {
+    const dj = path.join(dir, 'src', 'diagrams', m[1] + '.json');
+    if (!fs.existsSync(dj) && !fs.existsSync(dj.replace(/json$/, 'svg'))) { err(where, `diagram spec missing: ${m[1]}.json`); continue; }
+    if (!fs.existsSync(dj)) continue;
+    // claims cited inside diagram detail panels get the same status rules
+    const txt = fs.readFileSync(dj, 'utf8');
+    for (const c of txt.matchAll(/\[\[([A-Za-z0-9.,\s]+?)\]\]/g)) for (const id of c[1].split(/[\s,]+/).filter(Boolean)) {
+      usedClaims.add(id); const cl = claims.get(id), at = `src/diagrams/${m[1]}.json`;
+      if (!cl) err(at, `unknown claim ${id}`);
+      else if (cl.status === 'refuted' || cl.status === 'unverified') err(at, `claim ${id} is ${cl.status}`);
+      else if (cl.status === 'weak' && !txt.slice(Math.max(0, c.index - 400), c.index).includes('hedge')) err(at, `claim ${id} is weak: hedge it`);
+    }
+  }
   // ids unique
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   ids.filter((x, i) => ids.indexOf(x) !== i).forEach(x => err(where, `duplicate id "${x}"`));

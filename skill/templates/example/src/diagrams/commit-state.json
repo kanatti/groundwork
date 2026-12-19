@@ -1,0 +1,136 @@
+{
+  "type": "graph",
+  "title": "State of the index, object store and branch across git add and git commit",
+  "dir": "RIGHT",
+  "spacing": 1.2,
+  "nodes": [
+    {
+      "id": "work",
+      "label": "working tree",
+      "kind": "ctx",
+      "kv": [
+        {
+          "k": "a.txt",
+          "v": "hello\\n"
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "label": ".git/index",
+      "kv": [
+        {
+          "k": "a.txt",
+          "vals": [
+            "ce0136",
+            "ce0136",
+            "ce0136",
+            "ce0136"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "odb",
+      "label": "object store",
+      "sub": ".git/objects",
+      "cells": [
+        {
+          "vals": [
+            "blob",
+            "blob",
+            "blob",
+            "blob"
+          ],
+          "cur": "1"
+        },
+        {
+          "vals": [
+            "\u00b7",
+            "tree",
+            "tree",
+            "tree"
+          ],
+          "cur": "2"
+        },
+        {
+          "vals": [
+            "\u00b7",
+            "\u00b7",
+            "commit",
+            "commit"
+          ],
+          "cur": "3"
+        }
+      ]
+    },
+    {
+      "id": "ref",
+      "label": "refs/heads/main",
+      "kv": [
+        {
+          "k": "->",
+          "vals": [
+            "(none)",
+            "(none)",
+            "(none)",
+            "commit id"
+          ]
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "work",
+      "to": "index",
+      "label": "git add"
+    },
+    {
+      "from": "work",
+      "to": "odb",
+      "label": "blob",
+      "dash": true
+    },
+    {
+      "from": "index",
+      "to": "odb",
+      "label": "tree, commit"
+    },
+    {
+      "from": "odb",
+      "to": "ref",
+      "label": "commit id"
+    }
+  ],
+  "tokens": [
+    {
+      "label": "blob",
+      "moves": {
+        "1": "work>odb"
+      },
+      "persist": false
+    },
+    {
+      "label": "tree",
+      "moves": {
+        "2": "index>odb"
+      },
+      "persist": false
+    },
+    {
+      "label": "commit",
+      "moves": {
+        "3": "index>odb"
+      },
+      "persist": false
+    },
+    {
+      "label": "id",
+      "moves": {
+        "4": "odb>ref"
+      },
+      "persist": false
+    }
+  ]
+}

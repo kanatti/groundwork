@@ -119,6 +119,7 @@ Chart data (`src/data/<name>.json`):
 - Specs on any element inside the stepper (HTML or SVG, including diagram JSON nodes/edges/fields):
   `data-on` = visible in these steps, dimmed otherwise; `data-show` = hidden outside these steps; `data-cur` =
   highlighted in these steps. Grammar: `"3"`, `"3-"` (3 onward), `"-3"`, `"2-4"`, `"1,3,5-"`.
+- Diagram tokens (`tokens` in the spec) animate along their edges when you step forward, and jump when you step back or reset.
 - `data-vals` cells change per step (JSON array or `a|b|c`); changed cells flash.
 - Controls (Prev/Next/Play/Reset, arrow keys, progress) are injected. `data-interval="2500"` on the figure sets Play speed.
 

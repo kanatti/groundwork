@@ -41,7 +41,8 @@ const AUDIT = () => {
   // svg text clipping + overlap
   document.querySelectorAll('main svg').forEach((svg, si) => {
     const sr = svg.getBoundingClientRect(); if (!sr.width) return;
-    const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && getComputedStyle(t).visibility !== 'hidden' && +getComputedStyle(t).opacity !== 0);
+    const shown = el => { for (let p = el; p && p !== svg; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return true; };
+    const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && shown(t));
     const boxes = texts.map(t => ({ t, r: t.getBoundingClientRect() }));
     boxes.forEach(({ t, r }) => {
       if (r.left < sr.left - 1 || r.right > sr.right + 1 || r.top < sr.top - 1 || r.bottom > sr.bottom + 1)
@@ -72,6 +73,13 @@ const AUDIT = () => {
   });
   // empty figures / unrendered pieces
   document.querySelectorAll('main figure, main .fig').forEach((f, i) => { const r = f.getBoundingClientRect(); if (r.height < 40) issues.push({ level: 'error', kind: 'empty', msg: `figure #${i} renders ${Math.round(r.height)}px tall` }); });
+  // every clickable diagram box must open a non-empty detail panel
+  document.querySelectorAll('svg.dg .n.has-detail').forEach(n => {
+    n.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const panel = n.closest('figure, .fig, .sec').querySelector('.dg-panel');
+    if (!panel || panel.hidden || panel.textContent.trim().length < 10) issues.push({ level: 'error', kind: 'detail', msg: `detail panel for "${n.dataset.id}" did not open` });
+    n.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
   document.querySelectorAll('[data-chart] .chart-host').forEach((h, i) => { if (!h.querySelector('svg')) issues.push({ level: 'error', kind: 'empty', msg: `chart #${i} did not draw` }); });
   return issues;
 };
@@ -114,7 +122,7 @@ for (const p of pages) {
           const pick = steps <= 8 ? [...Array(steps).keys()].map(k => k + 1) : [1, 2, Math.ceil(steps / 2), steps - 1, steps];
           for (const k of pick) {
             await page.evaluate(([i, k]) => document.querySelectorAll('.stepper')[i].gwStep(k), [s, k]);
-            await page.waitForTimeout(300);
+            await page.waitForTimeout(1100); // let token animations finish
             const el = (await page.$$('.stepper'))[s];
             const shot = path.join(outDir, `${p.id}.stepper${s + 1}.s${String(k).padStart(2, '0')}.png`);
             await el.screenshot({ path: shot });

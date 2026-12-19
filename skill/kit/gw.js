@@ -72,8 +72,9 @@
     const c = CLAIMS[b.dataset.c];
     if (c && c.status === 'weak') b.classList.add('weak');
     if (c && c.kind === 'measured') b.classList.add('ours');
-    b.addEventListener('click', () => openClaim(b.dataset.c, b));
   });
+  // delegated, so claim buttons inside cloned content (diagram detail panels) work too
+  document.addEventListener('click', e => { const b = e.target.closest('.c[data-c]'); if (b) { e.stopPropagation(); openClaim(b.dataset.c, b); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') drawer.classList.remove('open'); });
 
   /* ---------- term tips: <span class="tm" data-def="..."> ---------- */
@@ -148,6 +149,69 @@
     if (first) { const top = first.offsetTop - pre.clientHeight / 3; pre.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' }); }
   }
 
+
+  /* ---------- diagrams: hover to trace connections, click a box for its detail panel ---------- */
+  $$('svg.dg').forEach(svg => {
+    const wrap = svg.closest('.dg-wrap');
+    const details = wrap && wrap.nextElementSibling && wrap.nextElementSibling.classList.contains('dg-details') ? wrap.nextElementSibling : null;
+    const nodes = $$('g.n[data-id], g.fc[data-id]', svg);
+    const edges = $$('g.e[data-from], g.e[data-to]', svg);
+    const unlit = () => { svg.classList.remove('hov'); nodes.concat(edges).forEach(x => x.classList.remove('lit')); };
+    const lit = id => {
+      svg.classList.add('hov');
+      const keep = new Set([id]);
+      edges.forEach(e => { const on = e.dataset.from === id || e.dataset.to === id; e.classList.toggle('lit', on); if (on) { keep.add(e.dataset.from); keep.add(e.dataset.to); } });
+      nodes.forEach(n => n.classList.toggle('lit', keep.has(n.dataset.id)));
+    };
+    if (edges.length) nodes.forEach(n => { n.addEventListener('pointerenter', () => lit(n.dataset.id)); n.addEventListener('pointerleave', unlit); n.addEventListener('focus', () => lit(n.dataset.id)); n.addEventListener('blur', unlit); });
+    if (!details) return;
+    let panel = null, openId = null;
+    nodes.forEach(n => {
+      const d = details.querySelector('[data-for="' + CSS.escape(n.dataset.id) + '"]');
+      if (!d) return;
+      n.classList.add('has-detail'); n.setAttribute('tabindex', '0'); n.setAttribute('role', 'button');
+      n.setAttribute('aria-label', 'Details for ' + (n.textContent.trim().split(/\s+/).slice(0, 4).join(' ')));
+      const toggle = () => {
+        if (!panel) { panel = document.createElement('div'); panel.className = 'dg-panel'; panel.setAttribute('aria-live', 'polite'); details.after(panel); }
+        if (openId === n.dataset.id) { panel.hidden = true; openId = null; nodes.forEach(x => x.classList.remove('sel')); return; }
+        panel.innerHTML = '<button class="x" aria-label="Close details">&times;</button>' + d.innerHTML;
+        panel.hidden = false; openId = n.dataset.id;
+        nodes.forEach(x => x.classList.toggle('sel', x === n));
+        panel.querySelector('.x').onclick = toggle;
+      };
+      n.addEventListener('click', toggle);
+      n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
+    });
+    if (nodes.some(n => n.classList.contains('has-detail'))) { const h = document.createElement('p'); h.className = 'dg-hint'; h.textContent = 'Click a box with a blue outline for details.'; details.after(h); }
+  });
+
+  /* ---------- tokens: dots that travel along diagram edges as the stepper advances ---------- */
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  function edgePath(svg, eid) { const g = svg.querySelector('[data-eid="' + CSS.escape(eid) + '"]'); return g && g.querySelector('path:not(.ah)'); }
+  function placeTok(t, path, f, rev) { const L = path.getTotalLength(), p = path.getPointAtLength((rev ? 1 - f : f) * L); t.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')'); }
+  function setTokens(toks, k, prevK) {
+    toks.forEach(t => {
+      cancelAnimationFrame(t._raf);
+      const moves = JSON.parse(t.dataset.moves || '{}'), keys = Object.keys(moves).map(Number).sort((a, b) => a - b);
+      const svg = t.ownerSVGElement;
+      const res = ref => { const rev = String(ref).startsWith('-'); return { path: edgePath(svg, rev ? ref.slice(1) : ref), rev }; };
+      if (moves[k] != null) {
+        const { path, rev } = res(moves[k]); if (!path) return console.error('token: no edge', moves[k]);
+        t.classList.add('at');
+        if (k === prevK + 1 && !reduceMotion) {
+          const t0 = performance.now(), dur = +(t.dataset.dur || 900);
+          placeTok(t, path, 0, rev);
+          const tick = now => { const f = Math.min(1, (now - t0) / dur); placeTok(t, path, ease(f), rev); if (f < 1) t._raf = requestAnimationFrame(tick); };
+          t._raf = requestAnimationFrame(tick);
+        } else placeTok(t, path, 1, rev);
+        return;
+      }
+      const before = keys.filter(x => x < k).pop();
+      if (before != null && t.dataset.persist !== '0') { const { path, rev } = res(moves[before]); if (path) { placeTok(t, path, 1, rev); t.classList.add('at'); return; } }
+      t.classList.remove('at');
+    });
+  }
+
   /* ---------- stepper ----------
      <figure class="fig stepper">
        <div class="stage"> any SVG/HTML; elements carry data-on="2-" (dim outside), data-show="3" (hidden outside), data-cur="3" (highlight) </div>
@@ -175,7 +239,8 @@
     $('ol.steps', fig).before(ctrl);
     fig.tabIndex = 0;
     let k = 1, timer = null;
-    const els = { on: $$('[data-on]', fig), show: $$('[data-show]', fig), cur: $$('[data-cur]', fig), vals: $$('[data-vals]', fig) };
+    const els = { on: $$('[data-on]', fig), show: $$('[data-show]', fig), cur: $$('[data-cur]', fig), vals: $$('[data-vals]', fig), toks: $$('.tok', fig) };
+    let prevK = 0;
     const parsed = new Map();
     const spec = (el, a) => { const key = a + '|' + el.dataset[a]; if (!parsed.has(key)) parsed.set(key, inSpecFn(el.dataset[a])); return parsed.get(key); };
     function render() {
@@ -193,6 +258,7 @@
       $('.prev', ctrl).disabled = k === 1; $('.next', ctrl).disabled = k === n;
       $('.count', ctrl).textContent = 'step ' + k + ' of ' + n;
       $('.bar i', ctrl).style.width = (k / n * 100) + '%';
+      setTokens(els.toks, k, prevK); prevK = k;
     }
     const go = d => { k = Math.max(1, Math.min(n, k + d)); render(); };
     const stop = () => { clearInterval(timer); timer = null; $('.play', ctrl).textContent = 'Play'; };

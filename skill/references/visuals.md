@@ -16,6 +16,9 @@ use prose or a table instead.
 | compare options on several attributes | table | `table.cmp` |
 | magnitudes across categories | horizontal bars | `data-chart="hbar"` |
 | how a quantity changes with a parameter | line chart (log axes when the range is wide) | `data-chart="line"` |
+| state inside components changing over steps (logs, queues, tables, buffers) | graph nodes with `cells` / `kv` whose values change per step, plus tokens | type `graph` + `.stepper` |
+| a message or datum moving through a system | tokens travelling along edges | `tokens` in any graph / sequence / free spec |
+| geometry a box layout cannot express (hash ring, timeline, hand-computed tree) | free figure with computed coordinates | type `free` |
 | what the terminal actually printed | terminal block from a capture | `pre.term` |
 | one or two key numbers | stat strip, or inline in prose with `data-v` | `.stats` |
 
@@ -41,6 +44,21 @@ charts, 3D, word clouds, emoji.
   gets a `Show data` table automatically. Cite the claim in the caption. Bind numbers in the prose to the same data
   with `data-v` so text and chart cannot drift apart.
 - Direct labels beat legends; the line chart labels series at their right end.
+
+## Making diagrams rich (use these; plain boxes are the fallback, not the goal)
+
+- **State lives in the nodes.** A node can show `cells` (a log, a queue, a ring buffer, a byte row) and `kv` rows
+  (a small table: `term: 4`, `commitIndex: 7`). Give a cell or value `vals: [...]` (one per step) and it changes as
+  the stepper advances; changed values flash in the accent color. `cur` on a cell highlights it at those steps.
+- **Things move.** `tokens` are dots with a short label that travel along a routed edge during a step
+  (`"moves": {"2": "leader>f1"}`), animated along the real path. `"a<b"` or an edge that only exists the other way
+  travels backwards. `persist: false` hides a token outside its move steps. Sequence diagrams get one token per
+  message with `"animate": true`.
+- **Boxes explain themselves.** `detail` on a node (HTML, may contain `[[claims]]` and `<code>`) makes it clickable;
+  the panel opens under the diagram. Use it for the "what is this exactly" facts that would clutter the prose.
+- **Hover traces connections.** Hovering a node dims everything except its edges and neighbours. You get this for free.
+- **Edge colors by message type:** edge `kind` `s1`..`s4` (use a legend in the caption: "blue = data, orange = acks").
+- **Trees:** `"layout": "tree"` (ELK mrtree) for call trees, B-tree pages, process trees.
 
 ## Diagram specs
 
@@ -87,6 +105,48 @@ All node, edge and field objects accept `on`, `show`, `cur` (stepper specs, see 
 ```
 `autostep: true` makes message *i* the current one at step *i* and hidden before it, so a `.stepper` with one `<li>`
 per message walks the sequence. Message `kind`: `call` (default) | `reply` (dashed) | `note` (needs `over`). Self-messages: `from` = `to`.
+
+Graph nodes also take `cells`, `kv`, `detail`; graph and sequence specs take `tokens`. Example:
+```json
+{ "type": "graph", "dir": "RIGHT",
+  "nodes": [
+    { "id": "l", "label": "leader", "kv": [ { "k": "commitIndex", "vals": ["6", "6", "6", "7"] } ],
+      "cells": [ { "v": "5" }, { "v": "6" }, { "vals": ["·", "7", "7", "7"], "cur": "2" } ],
+      "detail": "Appends locally before replicating.[[T2.04]]" },
+    { "id": "f", "label": "follower", "cells": [ { "v": "5" }, { "v": "6" }, { "vals": ["·", "·", "7", "7"], "cur": "3" } ] }
+  ],
+  "edges": [ { "from": "l", "to": "f", "label": "AppendEntries" } ],
+  "tokens": [ { "label": "idx 7", "moves": { "3": "l>f" }, "persist": false }, { "label": "ack", "kind": "ok", "moves": { "4": "f>l" }, "persist": false } ]
+}
+```
+Cells are plain strings (`"cells": ["5", "6"]`) or objects `{ v | vals, kind, cur, on, show }`; kv rows are `{ k, v | vals, kind }`.
+
+### free
+For figures whose geometry you can compute but a layout engine cannot produce. Coordinates are explicit: compute
+them (angles, scales, offsets) rather than eyeballing, and the render check will flag clipped or overlapping labels.
+```json
+{ "type": "free", "title": "Consistent hashing ring", "width": 520, "height": 420,
+  "items": [
+    { "t": "ring", "id": "R", "x": 260, "y": 210, "r": 150, "ticks": 16 },
+    { "t": "arc", "ring": "R", "from": 40, "to": 130, "kind": "accent", "label": "owned by B" },
+    { "t": "circle", "id": "A", "at": { "ring": "R", "deg": 40 }, "r": 9, "kind": "accent", "label": "node A", "ly": -20 },
+    { "t": "circle", "id": "B", "at": { "ring": "R", "deg": 130 }, "r": 9, "label": "node B", "lx": -34, "ly": 14 },
+    { "t": "box", "id": "k", "x": 440, "y": 385, "label": "key k", "sub": "hash 0x3f…" },
+    { "t": "arrow", "from": "k", "to": "B", "bend": -0.2 },
+    { "t": "text", "x": 260, "y": 210, "text": "2^32 positions", "size": "small" }
+  ],
+  "tokens": [ { "label": "k", "moves": { "2": "k>B" } } ]
+}
+```
+Items: `box` (x,y = centre; same `label/sub/cells/kv/detail` as graph nodes), `circle` (x,y,r,label,lx,ly), `ring`
+(x,y,r,ticks,label), `arc` (ring, from/to degrees, dr), `arrow` / `line` (from/to = item id or [x,y]; `bend` -1..1 for
+a curve; label; dash), `cells` (x,y centre, values, label), `text` (x,y,text, anchor, mono, size small/large, vals),
+`path` (raw d), `group` (items). Positions can be polar: `"at": {"ring": "R", "deg": 90, "dr": 0}` (0° = top,
+clockwise). Every item takes `kind`, `on`, `show`, `cur`. Arrows have ids `from>to` (or `id`) for tokens.
+
+### hand-written SVG (last resort)
+`src/diagrams/<name>.svg` is inlined as-is when no `.json` exists. Use kit classes (`n`, `e`, `cell`, `ft`) and
+CSS variables (`var(--accent)`), include `role="img"` and `aria-label`, and expect the visual critic to be strict.
 
 ### fields
 ```json

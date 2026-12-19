@@ -1,0 +1,63 @@
+{
+  "type": "free",
+  "title": "How an object id becomes a path",
+  "width": 640,
+  "height": 190,
+  "items": [
+    {
+      "t": "box",
+      "id": "pre",
+      "x": 130,
+      "y": 36,
+      "label": "ce",
+      "sub": "first 2 hex",
+      "kind": "accent"
+    },
+    {
+      "t": "box",
+      "id": "rest",
+      "x": 430,
+      "y": 36,
+      "label": "013625030ba8dba906f756967f9e9ca394464a",
+      "sub": "remaining 38 hex"
+    },
+    {
+      "t": "box",
+      "id": "dir",
+      "x": 130,
+      "y": 150,
+      "label": ".git/objects/ce/",
+      "sub": "directory",
+      "kind": "accent"
+    },
+    {
+      "t": "box",
+      "id": "file",
+      "x": 430,
+      "y": 150,
+      "label": "013625\u2026464a",
+      "sub": "zlib file"
+    },
+    {
+      "t": "arrow",
+      "from": "pre",
+      "to": "dir",
+      "label": "names"
+    },
+    {
+      "t": "arrow",
+      "from": "rest",
+      "to": "file",
+      "label": "names"
+    },
+    {
+      "t": "arrow",
+      "from": "dir",
+      "to": "file",
+      "label": "contains",
+      "bend": 0.0,
+      "dash": true,
+      "kind": "ctx"
+    }
+  ]
+}
